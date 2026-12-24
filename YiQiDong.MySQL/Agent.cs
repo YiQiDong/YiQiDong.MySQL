@@ -103,6 +103,22 @@ namespace YiQiDong.MySQL
                     return;
                 }
             }
+            //非Windows系统上检测删除锁文件
+            if (!OperatingSystem.IsWindows())
+            {
+                var lockFile = Path.Combine(dataFolder, "mysqld.sock.lock");
+                try
+                {
+                    if (File.Exists(lockFile))
+                        File.Delete(lockFile);
+                    if (File.Exists(lockFile))
+                        throw new IOException("文件仍然存在");
+                }
+                catch (Exception ex)
+                {
+                    throw new IOException($"锁文件[{lockFile}]无法删除[{ExceptionUtils.GetExceptionMessage(ex)}]，请确保没有其他mysql服务进程正在运行。");
+                }
+            }
             Process = Process.Start(MySqlUtils.GetMySqldPsi(imageFolder, dataFolder));
             AgentContext.LogInfo("MySQL监听端口：" + Config.Instance.GetConnectPort());
             AgentContext.LogInfo($"MySQL服务进程[Id:{Process.Id},Name:{Process.ProcessName}]已经启动。");
